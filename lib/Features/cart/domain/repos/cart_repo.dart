@@ -15,5 +15,9 @@ abstract class CartRepo {
     int quantity,
   );
 
+  /// Replaces a cart line in place (used when a revalidation refreshes the
+  /// price and/or clamps the quantity).
+  Future<Either<Failure, void>> updateItem(CartItemModel item);
+
   Future<Either<Failure, void>> clearCart();
 }

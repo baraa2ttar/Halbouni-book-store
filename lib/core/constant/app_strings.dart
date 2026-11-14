@@ -36,4 +36,13 @@ class AppStrings {
 
   /// Shown under the quantity stepper when fewer than 20 units are available.
   static String onlyNLeft(int count) => 'Only $count left';
+
+  /// Cart revalidation (fail closed, then review changes before ordering).
+  static const String cartValidationFailed =
+      'We could not check stock and prices right now. Please try again.';
+  static const String cartUpdatedTitle = 'Your cart was updated';
+  static const String removedUnavailable = 'Removed (no longer available)';
+  static const String priceUpdated = 'Price updated';
+  static const String quantityReduced = 'Quantity reduced to available stock';
+  static const String reviewedCartChanges = "I've reviewed";
 }

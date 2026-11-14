@@ -15,6 +15,12 @@ abstract class HomeRepo {
     required String productId,
   });
 
+  /// Fetches several products in one query. Ids with no row (for example a
+  /// product hidden by RLS because it is inactive) are simply absent.
+  Future<Either<Failure, List<ProductEntity>>> fetchProductsByIds(
+    List<String> ids,
+  );
+
   Future<Either<Failure, List<ProductEntity>>> searchProducts({
     required String query,
   });

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:adv/Features/cart/data/models/cart_item_model.dart';
 import 'package:adv/Features/cart/presentation/manager/cart_cubit/cart_cubit.dart';
+import 'package:adv/Features/cart/presentation/views/widgets/cart_validation_banner.dart';
 import 'package:adv/Features/orders/presentation/manager/checkout_cubit/checkout_cubit.dart';
 import 'package:adv/core/exports/ui_exports.dart';
 import 'package:adv/core/utils/currency_formatter.dart';
 import 'package:adv/core/routing/app_router.dart';
 import 'package:adv/core/widgets/custom_button.dart';
+import 'package:adv/core/widgets/retry_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -31,6 +33,10 @@ class _CheckoutViewState extends State<CheckoutView> {
     _authSubscription =
         Supabase.instance.client.auth.onAuthStateChange.listen((_) {
       if (mounted) setState(() {});
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CartCubit>().revalidateCart();
     });
   }
 
@@ -79,6 +85,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                 }
 
                 final items = cartState.items;
+                final canPlaceOrder = cartState.canPlaceOrder;
                 final subtotal = items.fold<double>(
                   0,
                   (sum, item) => sum + item.price * item.quantity,
@@ -105,6 +112,9 @@ class _CheckoutViewState extends State<CheckoutView> {
 
                     return Column(
                       children: [
+                        if (cartState.isRevalidating)
+                          const LinearProgressIndicator(),
+                        _validationNotice(context, cartState),
                         Expanded(
                           child: SingleChildScrollView(
                             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -247,6 +257,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                                 backgroundColor: AppColor.primaryColor,
                                 textColor: Colors.white,
                                 borderRadius: BorderRadius.circular(16),
+                                enabled: canPlaceOrder && !isLoading,
                                 onPressed: isLoading
                                     ? null
                                     : () {
@@ -268,6 +279,26 @@ class _CheckoutViewState extends State<CheckoutView> {
               },
             ),
     );
+  }
+
+  Widget _validationNotice(BuildContext context, CartLoaded state) {
+    if (state.validationError != null) {
+      return RetryButton(
+        message: state.validationError,
+        onRetry: () => context.read<CartCubit>().revalidateCart(),
+      );
+    }
+
+    final pending = state.pendingValidation;
+    if (pending != null && pending.anyChanges) {
+      return CartValidationBanner(
+        result: pending,
+        onAcknowledged: () =>
+            context.read<CartCubit>().acknowledgeValidation(),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 
   Widget _buildSignInRequired(BuildContext context) {

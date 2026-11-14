@@ -87,6 +87,29 @@ class HomeRepoImpl extends HomeRepo {
   }
 
   @override
+  Future<Either<Failure, List<ProductEntity>>> fetchProductsByIds(
+    List<String> ids,
+  ) async {
+    if (ids.isEmpty) return right(const <ProductEntity>[]);
+
+    try {
+      final data = await _supabase
+          .from('products')
+          .select('*, categories(name), book_details(*)')
+          .inFilter('id', ids);
+
+      final products = (data as List)
+          .map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+      return right(products);
+    } on PostgrestException catch (e) {
+      return left(ServerFailure(failureMessage(e)));
+    } catch (e) {
+      return left(ServerFailure(failureMessage(e)));
+    }
+  }
+
+  @override
   Future<Either<Failure, List<CategoryEntity>>> fetchCategories() async {
     try {
       final data = await _supabase

@@ -1,10 +1,9 @@
 import 'package:adv/Features/Home/domain/entities/product_entity.dart';
 import 'package:adv/Features/cart/data/models/cart_item_model.dart';
-import 'package:adv/Features/cart/domain/repos/cart_repo.dart';
 import 'package:adv/Features/cart/presentation/manager/cart_cubit/cart_cubit.dart';
-import 'package:adv/core/errors/failure.dart';
-import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/fake_repos.dart';
 
 CartItemModel _item(String id, {int quantity = 1, double price = 10}) {
   return CartItemModel(
@@ -27,52 +26,12 @@ ProductEntity _product(String id, {int stock = 10}) => ProductEntity(
       stockQuantity: stock,
     );
 
-class _FakeCartRepo implements CartRepo {
-  _FakeCartRepo([List<CartItemModel>? initial]) : items = [...?initial];
-
-  final List<CartItemModel> items;
-
-  @override
-  Future<Either<Failure, List<CartItemModel>>> fetchCartItems() async =>
-      right(List.of(items));
-
-  @override
-  Future<Either<Failure, void>> addToCart(CartItemModel item) async {
-    items.removeWhere((existing) => existing.id == item.id);
-    items.add(item);
-    return right(null);
-  }
-
-  @override
-  Future<Either<Failure, void>> removeFromCart(String productId) async {
-    items.removeWhere((item) => item.id == productId);
-    return right(null);
-  }
-
-  @override
-  Future<Either<Failure, void>> updateQuantity(
-    String productId,
-    int quantity,
-  ) async {
-    final index = items.indexWhere((item) => item.id == productId);
-    if (index == -1) return left(ServerFailure('Item not found in cart'));
-    items[index] = items[index].copyWith(quantity: quantity);
-    return right(null);
-  }
-
-  @override
-  Future<Either<Failure, void>> clearCart() async {
-    items.clear();
-    return right(null);
-  }
-}
-
 CartLoaded _loaded(CartCubit cubit) => cubit.state as CartLoaded;
 
 void main() {
   group('CartCubit quantity cap', () {
     test('adding beyond the known stock stops at that stock', () async {
-      final cubit = CartCubit(_FakeCartRepo());
+      final cubit = CartCubit(FakeCartRepo(), FakeHomeRepo());
       final product = _product('p1', stock: 2);
 
       await cubit.addItem(product);
@@ -85,7 +44,7 @@ void main() {
     });
 
     test('cap equals the known stock when it is below 20', () async {
-      final cubit = CartCubit(_FakeCartRepo());
+      final cubit = CartCubit(FakeCartRepo(), FakeHomeRepo());
       final product = _product('p1', stock: 5);
 
       await cubit.addItem(product);
@@ -99,7 +58,10 @@ void main() {
     });
 
     test('unknown stock uses the server maximum of 20', () async {
-      final cubit = CartCubit(_FakeCartRepo([_item('p1', quantity: 19)]));
+      final cubit = CartCubit(
+        FakeCartRepo([_item('p1', quantity: 19)]),
+        FakeHomeRepo(),
+      );
       await cubit.loadCart();
 
       expect(_loaded(cubit).stockByProductId, isEmpty);
@@ -115,7 +77,7 @@ void main() {
     });
 
     test('stock above 20 is capped at the server maximum', () async {
-      final cubit = CartCubit(_FakeCartRepo());
+      final cubit = CartCubit(FakeCartRepo(), FakeHomeRepo());
       final product = _product('p1', stock: 50);
 
       await cubit.addItem(product);
@@ -129,7 +91,7 @@ void main() {
     });
 
     test('does not add an out-of-stock product', () async {
-      final cubit = CartCubit(_FakeCartRepo());
+      final cubit = CartCubit(FakeCartRepo(), FakeHomeRepo());
 
       await cubit.addItem(_product('p1', stock: 0));
 

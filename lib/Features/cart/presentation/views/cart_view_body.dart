@@ -8,11 +8,27 @@ import '../../../../core/constant/app_text_styles.dart';
 import '../../../../core/exports/main_exports.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/widgets/retry_button.dart';
 import '../../data/models/cart_item_model.dart';
 import '../manager/cart_cubit/cart_cubit.dart';
+import 'widgets/cart_validation_banner.dart';
 
-class CartViewBody extends StatelessWidget {
+class CartViewBody extends StatefulWidget {
   const CartViewBody({super.key});
+
+  @override
+  State<CartViewBody> createState() => _CartViewBodyState();
+}
+
+class _CartViewBodyState extends State<CartViewBody> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CartCubit>().revalidateCart();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +60,22 @@ class CartViewBody extends StatelessWidget {
         }
         if (state is CartLoaded) {
           final items = state.items;
+          final validationNotice = _validationNotice(context, state);
+
           if (items.isEmpty) {
-            return const Center(
-              child: Text(
-                'Your cart is empty',
-                style: AppTextStyles.textStyle20,
-              ),
+            return Column(
+              children: [
+                if (state.isRevalidating) const LinearProgressIndicator(),
+                validationNotice,
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'Your cart is empty',
+                      style: AppTextStyles.textStyle20,
+                    ),
+                  ),
+                ),
+              ],
             );
           }
 
@@ -61,6 +87,8 @@ class CartViewBody extends StatelessWidget {
 
           return Column(
             children: [
+              if (state.isRevalidating) const LinearProgressIndicator(),
+              validationNotice,
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -80,13 +108,33 @@ class CartViewBody extends StatelessWidget {
                   },
                 ),
               ),
-              _CheckoutBar(),
+              _CheckoutBar(enabled: state.canPlaceOrder),
             ],
           );
         }
         return const SizedBox.shrink();
       },
     );
+  }
+
+  Widget _validationNotice(BuildContext context, CartLoaded state) {
+    if (state.validationError != null) {
+      return RetryButton(
+        message: state.validationError,
+        onRetry: () => context.read<CartCubit>().revalidateCart(),
+      );
+    }
+
+    final pending = state.pendingValidation;
+    if (pending != null && pending.anyChanges) {
+      return CartValidationBanner(
+        result: pending,
+        onAcknowledged: () =>
+            context.read<CartCubit>().acknowledgeValidation(),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }
 
@@ -355,7 +403,9 @@ class _SummaryRow extends StatelessWidget {
 }
 
 class _CheckoutBar extends StatelessWidget {
-  const _CheckoutBar();
+  const _CheckoutBar({required this.enabled});
+
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -380,6 +430,7 @@ class _CheckoutBar extends StatelessWidget {
             backgroundColor: AppColor.primaryColor,
             textColor: Colors.white,
             borderRadius: BorderRadius.circular(16),
+            enabled: enabled,
             onPressed: () => context.push(AppRouter.kCheckoutView),
           ),
         ),

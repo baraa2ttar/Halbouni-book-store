@@ -47,6 +47,12 @@ class _FakeHomeRepo implements HomeRepo {
       throw UnimplementedError();
 
   @override
+  Future<Either<Failure, List<ProductEntity>>> fetchProductsByIds(
+    List<String> ids,
+  ) async =>
+      throw UnimplementedError();
+
+  @override
   Future<Either<Failure, List<ProductEntity>>> searchProducts({
     required String query,
   }) async =>
