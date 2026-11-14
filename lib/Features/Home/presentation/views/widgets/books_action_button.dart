@@ -25,15 +25,16 @@ class BooksActionButton extends StatelessWidget {
         ),
         Expanded(
           child: CustomButton(
-            text: "Add to Cart",
+            text: AppStrings.addToCart,
             backgroundColor: AppColor.primaryColor,
             borderRadius: const BorderRadius.only(topRight: Radius.circular(16),bottomRight: Radius.circular(16)),
             textColor: Colors.white,
+            enabled: product.inStock,
             onPressed: () async {
               await context.read<CartCubit>().addItem(product);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("${product.name} added to cart!")),
+                  SnackBar(content: Text(AppStrings.addedToCart(product.name))),
                 );
               }
             },

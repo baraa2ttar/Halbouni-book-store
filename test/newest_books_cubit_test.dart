@@ -17,6 +17,7 @@ ProductEntity _product(String id) => ProductEntity(
       categoryId: 'c',
       categoryName: 'Cat',
       isFeatured: false,
+      stockQuantity: 10,
     );
 
 /// Minimal fake repo: only [fetchNewestBooks] and [fetchCategories] are used.

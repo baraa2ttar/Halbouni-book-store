@@ -9,6 +9,7 @@ import 'books_action_button.dart';
 import 'collapsible_description.dart';
 import 'custom_book_detailes_app_bar.dart';
 import 'custom_list_view_item.dart';
+import 'stock_badge.dart';
 
 class BookDetailsViewBody extends StatefulWidget {
   const BookDetailsViewBody({
@@ -84,6 +85,10 @@ class _BookDetailsViewBodyState extends State<BookDetailsViewBody> {
                           ),
                         ),
                       ),
+                      if (product != null) ...[
+                        const SizedBox(height: 8),
+                        StockBadge(product: product),
+                      ],
                       const SizedBox(height: 16),
                       CollapsibleDescription(
                         description: product?.description,

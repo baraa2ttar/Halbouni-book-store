@@ -25,6 +25,7 @@ ProductEntity _product(String name, {bool featured = false}) => ProductEntity(
       categoryId: 'c',
       categoryName: 'Cat',
       isFeatured: featured,
+      stockQuantity: 10,
     );
 
 /// Minimal fake repo: featured (page 0 only) and newest are exercised here.

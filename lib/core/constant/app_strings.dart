@@ -26,4 +26,11 @@ class AppStrings {
 
   /// Shown when a category has no books yet.
   static const String noBooksInCategory = 'No books in this category yet';
+
+  /// Stock and add-to-cart labels.
+  static const String outOfStock = 'Out of stock';
+  static const String addToCart = 'Add to Cart';
+
+  /// Snackbar after a successful add-to-cart. `%s` is replaced by the name.
+  static String addedToCart(String name) => '$name added to cart!';
 }

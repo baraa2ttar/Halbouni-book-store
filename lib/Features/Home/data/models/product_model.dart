@@ -13,6 +13,8 @@ class ProductModel extends ProductEntity {
     required super.isFeatured,
     super.rating,
     super.bookDetails,
+    super.stockQuantity,
+    super.isActive,
   });
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
@@ -27,6 +29,12 @@ class ProductModel extends ProductEntity {
       isFeatured: json['is_featured'] as bool? ?? false,
       rating: parseRating(json),
       bookDetails: _bookDetails(json['book_details']),
+      // null or missing stock_quantity -> 0 (DB column is NOT NULL default 0,
+      // but defensive parsing keeps legacy/test payloads working).
+      stockQuantity: (json['stock_quantity'] as num?)?.toInt() ?? 0,
+      // is_active defaults to true when missing (C1 column is NOT NULL
+      // default true, but defensive parsing handles older payloads).
+      isActive: json['is_active'] as bool? ?? true,
     );
   }
 
@@ -91,6 +99,8 @@ class ProductModel extends ProductEntity {
         'categories': {'name': categoryName},
         'is_featured': isFeatured,
         'rating': rating,
+        'stock_quantity': stockQuantity,
+        'is_active': isActive,
         if (bookDetails != null)
           'book_details': [
             (bookDetails! is BookDetailModel

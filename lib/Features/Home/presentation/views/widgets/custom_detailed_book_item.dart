@@ -5,6 +5,7 @@ import '../../../../../core/exports/main_exports.dart';
 import '../../../../../core/exports/ui_exports.dart';
 import '../../../../../core/utils/currency_formatter.dart';
 import '../../../domain/entities/product_entity.dart';
+import 'stock_badge.dart';
 
 class CustomDetailedBookItem extends StatelessWidget {
   const CustomDetailedBookItem({super.key, required this.product});
@@ -81,6 +82,8 @@ class CustomDetailedBookItem extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  StockBadge(product: product),
                 ],
               ),
             ),

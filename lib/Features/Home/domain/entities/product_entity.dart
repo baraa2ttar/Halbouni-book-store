@@ -14,6 +14,14 @@ class ProductEntity extends Equatable {
   final double? rating;
   final BookDetailEntity? bookDetails;
 
+  /// Available units on hand (from `products.stock_quantity`).
+  /// Defaults to 0 when the column is null or missing in the JSON payload.
+  final int stockQuantity;
+
+  /// Whether the product is currently sellable (from `products.is_active`).
+  /// Defaults to true when the column is missing in the JSON payload.
+  final bool isActive;
+
   const ProductEntity({
     required this.id,
     required this.name,
@@ -25,7 +33,12 @@ class ProductEntity extends Equatable {
     required this.isFeatured,
     this.rating,
     this.bookDetails,
+    this.stockQuantity = 0,
+    this.isActive = true,
   });
+
+  /// A product is in stock only when it is active and has at least one unit.
+  bool get inStock => isActive && stockQuantity > 0;
 
   @override
   List<Object?> get props => [
@@ -39,5 +52,7 @@ class ProductEntity extends Equatable {
         isFeatured,
         rating,
         bookDetails,
+        stockQuantity,
+        isActive,
       ];
 }
