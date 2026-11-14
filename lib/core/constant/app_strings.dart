@@ -33,4 +33,7 @@ class AppStrings {
 
   /// Snackbar after a successful add-to-cart. `%s` is replaced by the name.
   static String addedToCart(String name) => '$name added to cart!';
+
+  /// Shown under the quantity stepper when fewer than 20 units are available.
+  static String onlyNLeft(int count) => 'Only $count left';
 }
