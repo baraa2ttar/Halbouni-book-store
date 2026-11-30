@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Migration C1: orders that can be fulfilled (cash on delivery, Damascus)
 -- Project: Halbouni (ghzqbleakxfajzfrjudr)
--- Status: DRAFT for owner review. NOT applied.
+-- Status: APPLIED to the live project on 2026-11-02 (see PROJECT_CONTEXT.md section 9b).
 -- Implements PROJECT_CONTEXT.md section 9b.
 -- Runs as one transaction: any failure rolls everything back.
 -- =====================================================================

@@ -2,7 +2,7 @@
 
 > **Audience:** every AI tool and every human opening this project (Cursor, Claude Code, Claude chats, Copilot, new developers).
 > **Maintained by:** the *orchestrator* chat (user-app chat on claude.ai, project "Halbouni BookStore").
-> **Version:** v5, 2026-11-02. User app: GitHub `main` @ `0c865ea` (Spec 1 + C1 migration file merged); Spec 2A-1 is implemented on branch `customer-screens-polish` and not yet merged. Live Supabase project (Halbouni, ref `ghzqbleakxfajzfrjudr`) verified 2026-11-02 **after C1 was applied**.
+> **Version:** v6, 2026-11-30. User app: GitHub `main` @ `f031ee1` (Spec 1, C1 migration, Spec 2A-1 and Spec 2A-2 merged). Spec 2B is implemented on branch `orders-end-to-end` (analyze clean, 74 tests), pending manual QA and merge. Live Supabase project (Halbouni, ref `ghzqbleakxfajzfrjudr`) verified 2026-11-02 **after C1 was applied**.
 > **If this file and the code disagree, trust the code and the live database, then tell the orchestrator so this file gets fixed.**
 
 ---
@@ -133,7 +133,7 @@ test/                        widget_test.dart (email validator), ilike_escape_te
 
 ---
 
-## 6. User app: current state (verified @ `d35092e`; Spec 2A-1 pending merge)
+## 6. User app: current state (see section 10 for the latest status; this list is partly historical)
 
 **Done:** server-side order creation via RPC; `is_active` respected in all product queries; sign-up → profile chain; onboarding draft cleared on sign-out (cross-account leak fixed); profile recovery (interests + gender + age); card-based cart/checkout with delivery-notes field; double-submit guard; search debounce + stale-response guard; Google Books key removed from code; import-casing fixed; unused dependencies removed; Gradle/AGP/Kotlin upgraded. **Spec 1 (merged 2026-11-01):** portable Gradle config (no machine-specific Java path), README rewrite, stale docs removed or marked historical, deterministic ordering (`created_at desc, id desc`) on featured/newest/by-category, safe search (escapes backslash, `%` and `_`; capped at 50), GitHub Actions CI (pinned Flutter 3.47.3: `pub get`, `analyze`, `test`), `flutter analyze` clean.
 
@@ -242,19 +242,19 @@ C1 is applied. Migration file: `supabase/migrations/20261102000000_c1_orders_ful
 
 ## 10. Current status and next steps (update this at every milestone)
 
-**Done:** Spec 1 baseline merged (PR #1). **C1 applied to the live DB and smoke-tested (2026-11-02); migration file merged to `main`.** Context files and Kiro steering are in the repo. **Spec 2A-1** is implemented on `customer-screens-polish` (analyze clean, 20 tests) but not yet committed or merged.
+**Done:** Spec 1 baseline (PR #1). **C1 applied to the live DB and smoke-tested (2026-11-02); migration file in `main`.** Spec 2A-1 customer screens polish (merged). Spec 2A-2 stock-aware cart (PR #5, merged 2026-11-30: in-memory stock, quantity cap, revalidation that fails closed, 40 tests). **Spec 2B** (orders end to end: contact form, Syrian phone validation, delivery fee, `place_order` C1 call with typed error codes, My orders list/detail, `saveContact`) is implemented on `orders-end-to-end`: analyze clean, 74 tests, **not yet manually QA'd or merged**.
 
-**Warning:** until Spec 2B ships, checkout fails against the live DB (old `place_order` signature) and the admin app's status buttons and revenue card are out of date. Test data only, but don't release or demo.
+**Target:** the whole plan (Phases 0 to 4, with Phase 2 possibly shipped as release 1.1) finished by 2027-01-01.
 
 **Next, in order:**
-1. **Owner:** commit the 2A-1 work on `customer-screens-polish`, merge `main` into it, run the manual check from `KIRO_PROMPT_2A1.md` (checkout itself will not work), open the PR, merge when CI is green.
-2. **Owner:** send the "C1 applied" contract message (section 9b) to Kiro and the admin chat.
-3. **Admin chat:** adopt C1 (section 9).
-4. **Spec 2A-2, stock-aware cart** (fix its design first: Hive `defaultValue: 0` + adapter regeneration + legacy-cart test, fail closed on revalidation error, no property-testing package). Design on branch `spec-work`, not merged.
-5. **Spec 2B**, orders end to end against C1. Before its manual QA: give a few test books real stock and set the delivery fee in the admin app.
-6. Later: category tabs + best sellers (C2), real catalog import, production readiness, release.
+1. **Owner:** commit `orders-end-to-end`, push, open the PR, wait for CI. Run the 8-step manual QA in `KIRO_PROMPT_2B.md` on a device against the live project (needs a few test books with real stock and a test delivery fee). Merge when it passes.
+2. **Admin chat:** finish its C1 work order (status buttons from `allowed_order_transitions`, order detail with contact and fee, delivery fee settings screen, book form validation, clean analyze).
+3. **Phase 3 (release-critical):** password reset, account deletion, crash reporting, privacy policy, smoke tests (`place_order` incl. stock race, status transitions, RLS), real application id and signing, support contact. Version the full schema under `supabase/migrations/`.
+4. **Catalog onboarding:** wipe test data, load the real catalog from `books_import_template.xlsx` (start with 5 to 10 books, place a real test order, then load the rest).
+5. **Release:** verify early whether a Play Console account is possible for a Syria-based owner, otherwise plan direct APK distribution. Closed test, then launch.
+6. **Phase 2 (tabs, category tree, best sellers, migration C2):** only if time allows, otherwise release 1.1.
 
-**Open owner items:** rotate the old Google Books key (commits `1bb6e09`, `ce77270`) and say whether the repo was ever public; enter the delivery fee amount; confirm category structure (D8); decide whether a failed pull-to-refresh should keep the old list (currently it shows the error).
+**Open owner items:** rotate the old Google Books key (commits `1bb6e09`, `ce77270`; the repo is public); enter the real delivery fee amount; confirm category structure (D8); decide whether a failed pull-to-refresh should keep the old list (currently it shows the error); Play Console feasibility.
 
 ## 11. Working agreements (branches, chats, handoffs)
 
@@ -267,6 +267,7 @@ C1 is applied. Migration file: `supabase/migrations/20261102000000_c1_orders_ful
 ---
 
 ## 12. Change log
+- 2026-11-30 v6: Spec 2A-1 and 2A-2 merged; Spec 2B implemented on `orders-end-to-end`, pending QA; section 10 rewritten with the 2027-01-01 target.
 - 2026-10-22 v1: file created.
 - 2026-11-01 v4: Spec 1 merged; status and working agreements added (sections 10-11).
 - 2026-11-02 v5: C1 applied and smoke-tested; sections 5, 9b, 10 rewritten to the live state; Spec 2A-1 implemented (pending merge); warning that checkout and admin are out of date until 2B and the admin C1 work.
