@@ -59,6 +59,16 @@ class CartRepoImpl implements CartRepo {
   }
 
   @override
+  Future<Either<Failure, void>> updateItem(CartItemModel item) async {
+    try {
+      await _box.put(item.id, item);
+      return right(null);
+    } catch (e) {
+      return left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> clearCart() async {
     try {
       await _box.clear();

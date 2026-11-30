@@ -17,6 +17,7 @@ ProductEntity _product(String id) => ProductEntity(
       categoryId: 'c',
       categoryName: 'Cat',
       isFeatured: false,
+      stockQuantity: 10,
     );
 
 /// Minimal fake repo: only [fetchNewestBooks] and [fetchCategories] are used.
@@ -43,6 +44,12 @@ class _FakeHomeRepo implements HomeRepo {
   Future<Either<Failure, ProductEntity>> fetchProductById({
     required String productId,
   }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Either<Failure, List<ProductEntity>>> fetchProductsByIds(
+    List<String> ids,
+  ) async =>
       throw UnimplementedError();
 
   @override

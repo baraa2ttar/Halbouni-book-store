@@ -66,7 +66,7 @@ void setupServiceLocator() {
     () => CartRepoImpl(box: getIt.get<Box<CartItemModel>>()),
   );
   getIt.registerLazySingleton<CartCubit>(
-    () => CartCubit(getIt.get<CartRepo>()),
+    () => CartCubit(getIt.get<CartRepo>(), getIt.get<HomeRepo>()),
   );
 
   getIt.registerFactory<ProfileCubit>(

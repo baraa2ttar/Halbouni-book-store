@@ -3,15 +3,32 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constant/app_assets.dart';
+import '../../../../core/constant/app_strings.dart';
 import '../../../../core/constant/app_text_styles.dart';
 import '../../../../core/exports/main_exports.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/custom_button.dart';
+import '../../../../core/widgets/retry_button.dart';
 import '../../data/models/cart_item_model.dart';
 import '../manager/cart_cubit/cart_cubit.dart';
+import 'widgets/cart_validation_banner.dart';
 
-class CartViewBody extends StatelessWidget {
+class CartViewBody extends StatefulWidget {
   const CartViewBody({super.key});
+
+  @override
+  State<CartViewBody> createState() => _CartViewBodyState();
+}
+
+class _CartViewBodyState extends State<CartViewBody> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<CartCubit>().revalidateCart();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,12 +60,22 @@ class CartViewBody extends StatelessWidget {
         }
         if (state is CartLoaded) {
           final items = state.items;
+          final validationNotice = _validationNotice(context, state);
+
           if (items.isEmpty) {
-            return const Center(
-              child: Text(
-                'Your cart is empty',
-                style: AppTextStyles.textStyle20,
-              ),
+            return Column(
+              children: [
+                if (state.isRevalidating) const LinearProgressIndicator(),
+                validationNotice,
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'Your cart is empty',
+                      style: AppTextStyles.textStyle20,
+                    ),
+                  ),
+                ),
+              ],
             );
           }
 
@@ -60,6 +87,8 @@ class CartViewBody extends StatelessWidget {
 
           return Column(
             children: [
+              if (state.isRevalidating) const LinearProgressIndicator(),
+              validationNotice,
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -71,11 +100,15 @@ class CartViewBody extends StatelessWidget {
                         subtotal: subtotal,
                       );
                     }
-                    return _CartItemCard(item: items[index]);
+                    return _CartItemCard(
+                      item: items[index],
+                      availableStock:
+                          state.stockByProductId[items[index].id],
+                    );
                   },
                 ),
               ),
-              _CheckoutBar(),
+              _CheckoutBar(enabled: state.canPlaceOrder),
             ],
           );
         }
@@ -83,12 +116,33 @@ class CartViewBody extends StatelessWidget {
       },
     );
   }
+
+  Widget _validationNotice(BuildContext context, CartLoaded state) {
+    if (state.validationError != null) {
+      return RetryButton(
+        message: state.validationError,
+        onRetry: () => context.read<CartCubit>().revalidateCart(),
+      );
+    }
+
+    final pending = state.pendingValidation;
+    if (pending != null && pending.anyChanges) {
+      return CartValidationBanner(
+        result: pending,
+        onAcknowledged: () =>
+            context.read<CartCubit>().acknowledgeValidation(),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
 }
 
 class _CartItemCard extends StatelessWidget {
-  const _CartItemCard({required this.item});
+  const _CartItemCard({required this.item, this.availableStock});
 
   final CartItemModel item;
+  final int? availableStock;
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +228,10 @@ class _CartItemCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                _QuantityStepper(item: item),
+                _QuantityStepper(
+                  item: item,
+                  availableStock: availableStock,
+                ),
               ],
             ),
           ),
@@ -185,39 +242,62 @@ class _CartItemCard extends StatelessWidget {
 }
 
 class _QuantityStepper extends StatelessWidget {
-  const _QuantityStepper({required this.item});
+  const _QuantityStepper({required this.item, this.availableStock});
 
   final CartItemModel item;
+  final int? availableStock;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final limit = availableStock == null ? 20 : availableStock!.clamp(0, 20);
+    final atCap = item.quantity >= limit;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StepperButton(
-          icon: Icons.remove,
-          onTap: () => context.read<CartCubit>().changeQuantity(item.id, -1),
+        Row(
+          children: [
+            _StepperButton(
+              icon: Icons.remove,
+              onTap: () =>
+                  context.read<CartCubit>().changeQuantity(item.id, -1),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text('${item.quantity}', style: AppTextStyles.textStyle16),
+            ),
+            _StepperButton(
+              icon: Icons.add,
+              onTap: atCap
+                  ? null
+                  : () =>
+                      context.read<CartCubit>().changeQuantity(item.id, 1),
+            ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text('${item.quantity}', style: AppTextStyles.textStyle16),
-        ),
-        _StepperButton(
-          icon: Icons.add,
-          onTap: () => context.read<CartCubit>().changeQuantity(item.id, 1),
-        ),
+        if (availableStock != null && availableStock! < 20) ...[
+          const SizedBox(height: 4),
+          Text(
+            AppStrings.onlyNLeft(availableStock!),
+            style: AppTextStyles.textStyle14.copyWith(
+              color: AppColor.darkGreyColor,
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
 class _StepperButton extends StatelessWidget {
-  const _StepperButton({required this.icon, required this.onTap});
+  const _StepperButton({required this.icon, this.onTap});
 
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -228,7 +308,11 @@ class _StepperButton extends StatelessWidget {
           color: const Color(0xFFF4F4F4),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, size: 16, color: AppColor.titleColor),
+        child: Icon(
+          icon,
+          size: 16,
+          color: enabled ? AppColor.titleColor : AppColor.lightGreyColor,
+        ),
       ),
     );
   }
@@ -319,7 +403,9 @@ class _SummaryRow extends StatelessWidget {
 }
 
 class _CheckoutBar extends StatelessWidget {
-  const _CheckoutBar();
+  const _CheckoutBar({required this.enabled});
+
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -344,6 +430,7 @@ class _CheckoutBar extends StatelessWidget {
             backgroundColor: AppColor.primaryColor,
             textColor: Colors.white,
             borderRadius: BorderRadius.circular(16),
+            enabled: enabled,
             onPressed: () => context.push(AppRouter.kCheckoutView),
           ),
         ),

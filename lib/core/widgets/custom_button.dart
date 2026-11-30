@@ -8,18 +8,24 @@ class CustomButton extends StatelessWidget {
     required this.backgroundColor,
     required this.text,
     this.onPressed,
+    this.enabled = true,
   });
   final String text ;
   final Color textColor;
   final BorderRadius? borderRadius;
   final Color backgroundColor;
   final VoidCallback? onPressed;
+
+  /// Set to false to render a disabled button. Defaults to true so existing
+  /// buttons that pass no callback keep their previous no-op behaviour.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 48,
       child: TextButton(
-        onPressed: onPressed ?? () {},
+        onPressed: enabled ? (onPressed ?? () {}) : null,
         style: TextButton.styleFrom(
           backgroundColor: backgroundColor,
           shape: RoundedRectangleBorder(
