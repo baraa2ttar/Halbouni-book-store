@@ -11,6 +11,15 @@ abstract interface class ProfileRepo {
     String? ageRange,
   });
 
+  /// Updates only the checkout contact columns. Never touches interests,
+  /// gender or age_range.
+  Future<Either<Failure, void>> saveContact({
+    required String fullName,
+    required String phone,
+    String? deliveryArea,
+    String? address,
+  });
+
   Future<Either<Failure, void>> ensureProfile({
     required String userId,
     required String email,

@@ -147,6 +147,20 @@ class _ProfileContent extends StatelessWidget {
         children: [
           _ProfileHeader(email: profile.email),
           SizedBox(height: context.ph(20)),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push(AppRouter.kOrdersView),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text(AppStrings.myOrders),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColor.titleColor,
+                side: BorderSide(color: AppColor.lightgrayColor),
+                minimumSize: const Size.fromHeight(48),
+              ),
+            ),
+          ),
+          SizedBox(height: context.ph(20)),
           if (profile.gender != null || profile.ageRange != null)
             _InfoRow(
               gender: profile.gender,
