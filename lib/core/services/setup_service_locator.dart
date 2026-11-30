@@ -14,6 +14,8 @@ import '../../Features/cart/presentation/manager/cart_cubit/cart_cubit.dart';
 import '../../Features/orders/data/repos/orders_repo_impl.dart';
 import '../../Features/orders/domain/repos/orders_repo.dart';
 import '../../Features/orders/presentation/manager/checkout_cubit/checkout_cubit.dart';
+import '../../Features/orders/presentation/manager/order_detail_cubit/order_detail_cubit.dart';
+import '../../Features/orders/presentation/manager/orders_list_cubit/orders_list_cubit.dart';
 import '../../Features/onboarding/data/datasources/onboarding_local_data_source.dart';
 import '../../Features/onboarding/data/repos/onboarding_repo_impl.dart';
 import '../../Features/onboarding/domain/repos/onboarding_repo.dart';
@@ -59,7 +61,17 @@ void setupServiceLocator() {
 
   getIt.registerLazySingleton<OrdersRepo>(() => OrdersRepoImpl());
   getIt.registerFactory<CheckoutCubit>(
-    () => CheckoutCubit(getIt.get<OrdersRepo>(), getIt.get<CartRepo>()),
+    () => CheckoutCubit(
+      getIt.get<OrdersRepo>(),
+      getIt.get<CartRepo>(),
+      getIt.get<ProfileRepo>(),
+    ),
+  );
+  getIt.registerFactory<OrdersListCubit>(
+    () => OrdersListCubit(getIt.get<OrdersRepo>()),
+  );
+  getIt.registerFactory<OrderDetailCubit>(
+    () => OrderDetailCubit(getIt.get<OrdersRepo>()),
   );
 
   getIt.registerLazySingleton<CartRepo>(

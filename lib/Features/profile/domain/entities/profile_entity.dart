@@ -6,6 +6,10 @@ class ProfileEntity extends Equatable {
   final List<String> interests;
   final String? gender;
   final String? ageRange;
+  final String? fullName;
+  final String? phone;
+  final String? deliveryArea;
+  final String? address;
 
   const ProfileEntity({
     required this.id,
@@ -13,10 +17,24 @@ class ProfileEntity extends Equatable {
     this.interests = const [],
     this.gender,
     this.ageRange,
+    this.fullName,
+    this.phone,
+    this.deliveryArea,
+    this.address,
   });
 
   @override
-  List<Object?> get props => [id, email, interests, gender, ageRange];
+  List<Object?> get props => [
+        id,
+        email,
+        interests,
+        gender,
+        ageRange,
+        fullName,
+        phone,
+        deliveryArea,
+        address,
+      ];
 
   bool get hasInterests => interests.length == 4;
 
