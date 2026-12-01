@@ -30,3 +30,33 @@ final class AuthError extends AuthState {
 
   final String message;
 }
+
+/// Step 1 finished. The customer may now enter the emailed code.
+final class PasswordResetCodeSent extends AuthState {
+  PasswordResetCodeSent(this.email);
+
+  final String email;
+}
+
+/// Local validation failed; [field] lets the view show an inline error.
+final class PasswordResetValidationFailed extends AuthState {
+  PasswordResetValidationFailed(this.field, this.message);
+
+  final String field;
+  final String message;
+}
+
+/// A friendly, server-mapped reset failure. Raw messages never reach here.
+final class PasswordResetFailed extends AuthState {
+  PasswordResetFailed(this.message, {this.canRetry = false});
+
+  final String message;
+  final bool canRetry;
+}
+
+/// Recovery succeeded and a session was created.
+final class PasswordResetSucceeded extends AuthState {
+  PasswordResetSucceeded(this.user);
+
+  final AuthEntity user;
+}

@@ -27,6 +27,9 @@ class _ProfileViewState extends State<ProfileView> {
     // stale read is what made this page contradict the sign-up flow.
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       if (!mounted) return;
+      // Sign-out navigation is driven by ProfileCubit state. Rebuilding to the
+      // guest body here would remove the listener before it can navigate.
+      if (data.event == AuthChangeEvent.signedOut) return;
       if (data.event == AuthChangeEvent.signedIn) {
         // Signing in from the guest screen here often navigates away in the
         // same frame (e.g. straight to Home), which closes this route's
@@ -97,6 +100,19 @@ class _ProfileViewState extends State<ProfileView> {
       listener: (context, state) {
         if (state is ProfileSignedOut) {
           context.go(AppRouter.kAuthSignIn);
+        } else if (state is ProfileAccountDeleted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text(AppStrings.accountDeleted)),
+          );
+          context.go(AppRouter.kHomeView);
+        } else if (state is ProfileAccountDeletionFailed) {
+          if (state.requiresSignIn) {
+            context.go(AppRouter.kAuthSignIn);
+            return;
+          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.message)),
+          );
         } else if (state is ProfileFailure && state.message.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(state.message)),
@@ -104,7 +120,10 @@ class _ProfileViewState extends State<ProfileView> {
         }
       },
       builder: (context, state) {
-        if (state is ProfileInitial || state is ProfileLoading || state is ProfileSigningOut) {
+        if (state is ProfileInitial ||
+            state is ProfileLoading ||
+            state is ProfileSigningOut ||
+            state is ProfileAccountDeleting) {
           return const Center(child: CircularProgressIndicator());
         }
         if (state is ProfileFailure) {
@@ -119,6 +138,26 @@ class _ProfileViewState extends State<ProfileView> {
                   child: const Text('Retry'),
                 ),
               ],
+            ),
+          );
+        }
+        if (state is ProfileAccountDeletionFailed) {
+          return Center(
+            child: Padding(
+              padding: EdgeInsetsDirectional.all(24.w),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(state.message, textAlign: TextAlign.center),
+                  SizedBox(height: 16.h),
+                  if (state.canRetry)
+                    FilledButton(
+                      onPressed: () =>
+                          context.read<ProfileCubit>().deleteAccount(),
+                      child: Text(AppStrings.retry),
+                    ),
+                ],
+              ),
             ),
           );
         }
@@ -258,10 +297,77 @@ class _ProfileContent extends StatelessWidget {
               ),
             ),
           ),
+          if (kAccountDeletionEnabled) ...[
+            SizedBox(height: context.ph(12)),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _showDeleteAccountDialog(context),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text(AppStrings.deleteAccount),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColor.settingsRedColor,
+                  side: BorderSide(color: AppColor.settingsRedColor),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              ),
+            ),
+          ],
           SizedBox(height: context.ph(24)),
         ],
       ),
     );
+  }
+
+  Future<void> _showDeleteAccountDialog(BuildContext context) async {
+    final cubit = context.read<ProfileCubit>();
+    final confirmation = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setState) {
+            return AlertDialog(
+              title: const Text(AppStrings.deleteAccountDialogTitle),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(AppStrings.deleteAccountDialogMessage),
+                  SizedBox(height: 16.h),
+                  TextField(
+                    controller: confirmation,
+                    decoration: const InputDecoration(
+                      hintText: AppStrings.deleteAccountConfirmationHint,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text(AppStrings.cancel),
+                ),
+                FilledButton(
+                  onPressed: cubit.canDeleteAccount(confirmation.text)
+                      ? () => Navigator.of(dialogContext).pop(true)
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColor.settingsRedColor,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text(AppStrings.deleteAccountConfirm),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    confirmation.dispose();
+    if (confirmed != true || !context.mounted) return;
+    await cubit.deleteAccount();
   }
 
   String _incompleteProfileMessage(ProfileEntity profile) {

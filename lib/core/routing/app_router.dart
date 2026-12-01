@@ -1,4 +1,5 @@
 import 'package:adv/Features/auth/presentation/manager/auth_cubit/auth_cubit.dart';
+import 'package:adv/Features/auth/presentation/views/auth_password_reset_view.dart';
 import 'package:adv/Features/auth/presentation/views/auth_sign_in_view.dart';
 import 'package:adv/Features/auth/presentation/views/auth_sign_up_view.dart';
 import 'package:adv/Features/Home/domain/entities/product_entity.dart';
@@ -36,6 +37,7 @@ abstract class AppRouter {
   static const kOnboardingView = '/onboarding';
   static const kAuthSignIn = '/auth/sign-in';
   static const kAuthSignUp = '/auth/sign-up';
+  static const kAuthResetPassword = '/auth/reset-password';
   static const kOrdersView = '/orders';
   static const kOrderDetailView = '/orders/:id';
 
@@ -65,6 +67,12 @@ abstract class AppRouter {
 
   static String signInToCompleteOnboardingPath() {
     return '$kAuthSignIn?$completeOnboardingQuery=true';
+  }
+
+  /// Preserves the original destination (e.g. checkout) across password reset.
+  static String passwordResetPath({String? redirect}) {
+    if (redirect == null || redirect.isEmpty) return kAuthResetPassword;
+    return '$kAuthResetPassword?redirect=${Uri.encodeComponent(redirect)}';
   }
 
   /// Last index in [OnboardingScreen] `PageView` (interests / profile prep step).
@@ -210,6 +218,15 @@ abstract class AppRouter {
           return BlocProvider(
             create: (_) => getIt.get<AuthCubit>(),
             child: const AuthSignUpView(),
+          );
+        },
+      ),
+      GoRoute(
+        path: kAuthResetPassword,
+        builder: (context, state) {
+          return BlocProvider(
+            create: (_) => getIt.get<AuthCubit>(),
+            child: const AuthPasswordResetView(),
           );
         },
       ),

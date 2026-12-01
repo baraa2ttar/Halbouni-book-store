@@ -38,10 +38,14 @@ void setupServiceLocator() {
       getIt.get<ProfileRepo>(),
     ),
   );
+  getIt.registerLazySingleton<CartRepo>(
+    () => CartRepoImpl(box: getIt.get<Box<CartItemModel>>()),
+  );
   getIt.registerLazySingleton<AuthRepo>(
     () => AuthRepoImpl(
       profileRepo: getIt.get<ProfileRepo>(),
       onboardingRepo: getIt.get<OnboardingRepo>(),
+      cartRepo: getIt.get<CartRepo>(),
     ),
   );
   getIt.registerFactory<AuthCubit>(() => AuthCubit(getIt.get<AuthRepo>()));
@@ -74,9 +78,6 @@ void setupServiceLocator() {
     () => OrderDetailCubit(getIt.get<OrdersRepo>()),
   );
 
-  getIt.registerLazySingleton<CartRepo>(
-    () => CartRepoImpl(box: getIt.get<Box<CartItemModel>>()),
-  );
   getIt.registerLazySingleton<CartCubit>(
     () => CartCubit(getIt.get<CartRepo>(), getIt.get<HomeRepo>()),
   );
@@ -86,6 +87,7 @@ void setupServiceLocator() {
       getIt.get<ProfileRepo>(),
       getIt.get<HomeRepo>(),
       getIt.get<AuthRepo>(),
+      resetUserData: () => getIt.get<CartCubit>().reset(),
     ),
   );
 }

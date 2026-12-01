@@ -122,7 +122,7 @@ class _AuthSignUpViewState extends State<AuthSignUpView> {
                       obscureText: true,
                       decoration: const InputDecoration(labelText: 'Password'),
                       enabled: !loading,
-                      validator: (v) => ValidationService.minLength(v, 6, fieldName: 'Password'),
+                      validator: ValidationService.password,
                     ),
                     SizedBox(height: 16.h),
                     TextFormField(

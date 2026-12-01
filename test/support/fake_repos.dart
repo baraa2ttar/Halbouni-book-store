@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:adv/Features/auth/domain/entities/auth_entity.dart';
+import 'package:adv/Features/auth/domain/repos/auth_repo.dart';
 import 'package:adv/Features/Home/domain/entities/category_entity.dart';
 import 'package:adv/Features/Home/domain/entities/product_entity.dart';
 import 'package:adv/Features/Home/domain/repos/home_repo.dart';
@@ -272,4 +274,83 @@ class FakeProfileRepo implements ProfileRepo {
     required String email,
   }) async =>
       throw UnimplementedError();
+}
+
+/// Configurable AuthRepo fake for password-reset and account-deletion tests.
+class FakeAuthRepo implements AuthRepo {
+  FakeAuthRepo({
+    this.requestResetFailure,
+    this.confirmResetResult,
+    this.deleteAccountResult,
+    this.signInResult,
+    this.signUpResult,
+    this.signOutResult,
+  });
+
+  Failure? requestResetFailure;
+  Either<Failure, AuthEntity>? confirmResetResult;
+  Either<Failure, void>? deleteAccountResult;
+  Either<Failure, AuthEntity>? signInResult;
+  Either<Failure, AuthEntity>? signUpResult;
+  Either<Failure, void>? signOutResult;
+
+  int requestPasswordResetCallCount = 0;
+  int confirmPasswordResetCallCount = 0;
+  int deleteAccountCallCount = 0;
+
+  String? lastRequestResetEmail;
+  String? lastConfirmEmail;
+  String? lastConfirmCode;
+  String? lastConfirmPassword;
+
+  static AuthEntity _defaultUser() => const AuthEntity(
+        id: 'user-1',
+        email: 'customer@example.com',
+        accessToken: 'token',
+      );
+
+  @override
+  Future<Either<Failure, AuthEntity>> signIn({
+    required String email,
+    required String password,
+  }) async =>
+      signInResult ?? right(_defaultUser());
+
+  @override
+  Future<Either<Failure, AuthEntity>> signUp({
+    required String email,
+    required String password,
+  }) async =>
+      signUpResult ?? right(_defaultUser());
+
+  @override
+  Future<Either<Failure, void>> signOut() async =>
+      signOutResult ?? const Right(null);
+
+  @override
+  Future<Either<Failure, void>> requestPasswordReset(String email) async {
+    requestPasswordResetCallCount++;
+    lastRequestResetEmail = email;
+    if (requestResetFailure != null) return left(requestResetFailure!);
+    return right(null);
+  }
+
+  @override
+  Future<Either<Failure, AuthEntity>> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    confirmPasswordResetCallCount++;
+    lastConfirmEmail = email;
+    lastConfirmCode = code;
+    lastConfirmPassword = newPassword;
+    return confirmResetResult ?? right(_defaultUser());
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteAccount() async {
+    deleteAccountCallCount++;
+    return deleteAccountResult ?? const Right(null);
+  }
 }
