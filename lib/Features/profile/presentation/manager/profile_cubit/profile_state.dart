@@ -44,3 +44,26 @@ final class ProfileFailure extends ProfileState {
   @override
   List<Object?> get props => [message];
 }
+
+final class ProfileAccountDeleting extends ProfileState {
+  const ProfileAccountDeleting();
+}
+
+final class ProfileAccountDeleted extends ProfileState {
+  const ProfileAccountDeleted();
+}
+
+final class ProfileAccountDeletionFailed extends ProfileState {
+  const ProfileAccountDeletionFailed(
+    this.message, {
+    this.requiresSignIn = false,
+    this.canRetry = false,
+  });
+
+  final String message;
+  final bool requiresSignIn;
+  final bool canRetry;
+
+  @override
+  List<Object?> get props => [message, requiresSignIn, canRetry];
+}

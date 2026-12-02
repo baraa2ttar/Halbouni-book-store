@@ -1,4 +1,13 @@
+import 'package:adv/core/constant/app_strings.dart';
+
 class ValidationService {
+  /// Sign-up and password reset must use the same minimum.
+  static const int passwordMinLength = 6;
+
+  /// A reset code is emailed by Supabase; accept any length the server may
+  /// issue within the documented 4–10 digit range instead of assuming one.
+  static const int resetCodeMinLength = 4;
+  static const int resetCodeMaxLength = 10;
 
   static String? requiredField(String? value, {String? fieldName}) {
     if (value == null || value.trim().isEmpty) {
@@ -47,6 +56,33 @@ class ValidationService {
     }
     return null;
   }
+
+  /// Password rule shared by sign-up, sign-in and password reset.
+  static String? password(String? value) => minLength(
+        value,
+        passwordMinLength,
+        fieldName: AppStrings.passwordFieldName,
+      );
+
+  /// The one-time recovery code from the email (whitespace is trimmed before
+  /// validation and before it is sent to Supabase).
+  static String? resetCode(String? value) {
+    final code = value?.trim() ?? '';
+    if (code.isEmpty) return AppStrings.passwordResetCodeRequired;
+    if (!RegExp(r'^\d+$').hasMatch(code) ||
+        code.length < resetCodeMinLength ||
+        code.length > resetCodeMaxLength) {
+      return AppStrings.passwordResetCodeInvalid;
+    }
+    return null;
+  }
+
+  /// Password reset confirmation with a string from [AppStrings].
+  static String? passwordConfirmation(String? value, String? password) {
+    if (value != password) return AppStrings.passwordResetConfirmMismatch;
+    return null;
+  }
+
   /// General numeric range validator for integer inputs like age.
   /// Checks required, integer parsing, and optional min/max range.
   static String? intRange({

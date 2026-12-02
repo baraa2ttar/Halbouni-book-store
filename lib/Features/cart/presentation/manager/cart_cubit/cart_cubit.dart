@@ -23,6 +23,14 @@ class CartCubit extends Cubit<CartState> {
 
   CartCubit(this._cartRepo, this._homeRepo) : super(const CartInitial());
 
+  /// Clears in-memory user data (stock cache and validation flags) when the
+  /// account is deleted. The Hive box itself is cleared by [CartRepo].
+  void reset() {
+    _stockByProductId.clear();
+    _revalidationInProgress = false;
+    emit(const CartInitial());
+  }
+
   /// Maximum units allowed on a single cart line. The server accepts 1..20,
   /// and we never allow more than the stock we know about.
   int quantityLimit(String productId) {

@@ -124,4 +124,54 @@ class AppStrings {
   static const String orderStatusDelivered = 'Delivered';
   static const String orderStatusCancelled = 'Cancelled';
   static const String orderStatusUnknown = 'Unknown';
+
+  // Account security: password reset and account deletion.
+  static const String forgotPassword = 'Forgot password?';
+  static const String resetPasswordTitle = 'Reset password';
+  static const String resetPasswordIntro =
+      'Enter your email and we will send you a code.';
+  static const String resetCodeLabel = 'Reset code';
+  static const String resetCodeHint = 'Code from your email';
+  static const String newPasswordLabel = 'New password';
+  static const String confirmNewPasswordLabel = 'Confirm new password';
+  static const String sendResetCode = 'Send code';
+  static const String resendResetCode = 'Resend code';
+  static String resendResetCodeIn(int seconds) =>
+      '$resendResetCode ($seconds)';
+  static const String resetPasswordAction = 'Reset password';
+  static const String continueAction = 'Continue';
+  static const String passwordResetCodeSent =
+      'If an account exists for this email, we sent a code';
+  static const String passwordResetSuccess =
+      'Your password has been reset. You are signed in.';
+  static const String passwordResetCodeRequired = 'Enter the code from your email';
+  static const String passwordResetCodeInvalid = 'Enter the code from your email';
+  static const String passwordResetConfirmMismatch =
+      'Passwords do not match';
+  static const String passwordResetInvalidCode =
+      'The code is incorrect or has expired. Please request a new one.';
+  static const String passwordResetRateLimit =
+      'Too many attempts. Please wait a moment before trying again.';
+  static const String passwordResetNetworkError =
+      'We could not reach the server. Please try again.';
+  static const String passwordFieldName = 'Password';
+  static const String passwordsFieldName = 'Passwords';
+  static const String emailFieldName = 'Email';
+
+  static const String deleteAccount = 'Delete account';
+  static const String deleteAccountDialogTitle = 'Delete account?';
+  static const String deleteAccountDialogMessage =
+      'Your profile is deleted. Past orders are kept without your personal '
+      'details. This cannot be undone.';
+  static const String deleteAccountConfirmationHint = 'Type DELETE to confirm';
+  static const String deleteAccountConfirmationWord = 'DELETE';
+  static const String deleteAccountConfirm = 'Delete my account';
+  static const String cancel = 'Cancel';
+  static const String accountDeleted = 'Your account was deleted';
+  static const String openOrdersDeletionBlocked =
+      'You have an order in progress. You can delete your account after it is '
+      'delivered or cancelled.';
+  static const String adminAccountCannotBeDeleted =
+      'This account cannot be deleted from the app.';
+  static const String signInToContinue = 'Please sign in to continue.';
 }

@@ -87,7 +87,7 @@ class _AuthSignInViewState extends State<AuthSignInView> {
                       decoration: const InputDecoration(labelText: 'Password'),
                       autofillHints: const [AutofillHints.password],
                       enabled: !loading,
-                      validator: (v) => ValidationService.minLength(v, 6, fieldName: 'Password'),
+                      validator: ValidationService.password,
                     ),
                     SizedBox(height: 28.h),
                     FilledButton(
@@ -111,6 +111,22 @@ class _AuthSignInViewState extends State<AuthSignInView> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text('Sign in'),
+                    ),
+                    TextButton(
+                      onPressed: loading
+                          ? null
+                          : () {
+                              final redirect = GoRouterState.of(context)
+                                  .uri
+                                  .queryParameters['redirect'];
+                              context.push(
+                                AppRouter.passwordResetPath(redirect: redirect),
+                              );
+                            },
+                      child: Text(
+                        AppStrings.forgotPassword,
+                        style: TextStyle(color: AppColor.primaryColor),
+                      ),
                     ),
                     TextButton(
                       onPressed: loading

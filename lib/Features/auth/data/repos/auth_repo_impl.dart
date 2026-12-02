@@ -1,5 +1,8 @@
 import 'package:adv/Features/auth/domain/entities/auth_entity.dart';
+import 'package:adv/Features/auth/domain/errors/account_deletion_failure.dart';
+import 'package:adv/Features/auth/domain/errors/password_reset_failure.dart';
 import 'package:adv/Features/auth/domain/repos/auth_repo.dart';
+import 'package:adv/Features/cart/domain/repos/cart_repo.dart';
 import 'package:adv/Features/onboarding/domain/repos/onboarding_repo.dart';
 import 'package:adv/Features/profile/domain/repos/profile_repo.dart';
 import 'package:adv/core/errors/failure.dart';
@@ -12,13 +15,16 @@ class AuthRepoImpl implements AuthRepo {
     SupabaseClient? client,
     ProfileRepo? profileRepo,
     OnboardingRepo? onboardingRepo,
+    CartRepo? cartRepo,
   })  : _client = client ?? Supabase.instance.client,
         _profileRepo = profileRepo,
-        _onboardingRepo = onboardingRepo;
+        _onboardingRepo = onboardingRepo,
+        _cartRepo = cartRepo;
 
   final SupabaseClient _client;
   final ProfileRepo? _profileRepo;
   final OnboardingRepo? _onboardingRepo;
+  final CartRepo? _cartRepo;
 
   @override
   Future<Either<Failure, AuthEntity>> signIn({
@@ -74,12 +80,98 @@ class AuthRepoImpl implements AuthRepo {
       await _client.auth.signOut();
       // Prevent a leftover, never-synced draft from one account being
       // replayed onto whichever account signs in next on this device.
-      await _onboardingRepo?.clearPendingDraft();
+      await _clearOnboardingDraft();
       return right(null);
     } on AuthException catch (e) {
       return left(ServerFailure(e.message));
     } catch (e) {
       return left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> requestPasswordReset(String email) async {
+    try {
+      await _client.auth.resetPasswordForEmail(email.trim());
+      return right(null);
+    } catch (e) {
+      return left(PasswordResetFailure.fromMessage(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthEntity>> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      // The recovery OTP establishes a session; updateUser then uses that
+      // session to set the new password.
+      final otpResponse = await _client.auth.verifyOTP(
+        type: OtpType.recovery,
+        email: email.trim(),
+        token: code.trim(),
+      );
+      final updated = await _client.auth.updateUser(
+        UserAttributes(password: newPassword),
+      );
+      final user = updated.user ?? otpResponse.user;
+      if (user == null) {
+        return left(
+          PasswordResetFailure(PasswordResetFailureKind.generic),
+        );
+      }
+      final session = otpResponse.session ?? _client.auth.currentSession;
+      if (session == null) {
+        // verifyOTP is expected to create a session. Without one we must not
+        // claim the customer is signed in.
+        return left(
+          PasswordResetFailure(PasswordResetFailureKind.generic),
+        );
+      }
+      return right(_mapSessionUser(user, session));
+    } catch (e) {
+      return left(PasswordResetFailure.fromMessage(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteAccount() async {
+    try {
+      await _client.rpc('delete_my_account');
+    } catch (e) {
+      return left(AccountDeletionFailure.fromMessage(e));
+    }
+
+    // The account is already gone: local cleanup failures must not be shown
+    // as a failed deletion or give the customer a reason to retry the RPC.
+    try {
+      await _client.auth.signOut();
+    } catch (_) {
+      // Ignore: verifyOTP/session cleanup is best-effort after deletion.
+    }
+    await _clearLocalUserDataAfterDeletion();
+    return right(null);
+  }
+
+  Future<void> _clearOnboardingDraft() async {
+    await _onboardingRepo?.clearPendingDraft();
+  }
+
+  Future<void> _clearLocalUserDataAfterDeletion() async {
+    // Reuse the sign-out cleanup so a pending draft from the deleted account
+    // can never be replayed onto the next account on this device.
+    try {
+      await _clearOnboardingDraft();
+    } catch (_) {
+      // Best effort only.
+    }
+    try {
+      final result = await _cartRepo?.clearCart();
+      result?.fold((_) {}, (_) {});
+    } catch (_) {
+      // Best effort only.
     }
   }
 
